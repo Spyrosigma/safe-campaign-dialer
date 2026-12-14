@@ -1,0 +1,30 @@
+# Local notes and draft diagram
+/project_context/
+/sys-sketch.excalidraw
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+.aws/
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local tools and scratch files
+*.zip
+.codex*
+.agents/
+library-files/
+scratch/
+shared/
+.cache/

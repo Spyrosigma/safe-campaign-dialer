@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!dialler/
+!dialler/**
+!tests/
+!tests/**
+!examples/
+!examples/**
+**/__pycache__/
+**/*.pyc

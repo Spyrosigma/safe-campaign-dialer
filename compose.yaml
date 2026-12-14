@@ -1,0 +1,38 @@
+name: safe-campaign-dialler
+x-python: &python
+  image: safe-campaign-dialler:local
+  environment:
+    DATABASE_URL: postgresql://demo:demo@db:5432/dialler
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: dialler
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "demo", "-d", "dialler"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  api:
+    build: .
+    <<: *python
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  worker:
+    pull_policy: never
+    <<: *python
+    command: python -m dialler.worker
+volumes:
+  pgdata:

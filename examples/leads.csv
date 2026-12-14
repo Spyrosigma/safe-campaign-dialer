@@ -1,0 +1,5 @@
+phone,outcomes
+9876543210,answered
+9876543211,busy|answered
+9876543212,no_answer|busy|no_answer
++91 98765 43213,answered
