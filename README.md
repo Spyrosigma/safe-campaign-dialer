@@ -1,6 +1,10 @@
 # Safe Campaign Dialler
 
-Upload a CSV of Indian mobile numbers, start a simulated calling campaign and track its progress through FastAPI. Calls and credits are simulated. Use synthetic data only.
+**What happens when 20 workers try to spend the last prepaid minute at the same time?**
+
+I built this small FastAPI experiment to learn how PostgreSQL row locks prevent double spending. The dialler simulates calls so I can test how workers check a shared balance, reserve a minute and handle retries.
+
+Only one worker can reserve the last minute. The database lock lasts just long enough to save the reservation. The call can then run without holding the lock.
 
 ## Run it
 
@@ -12,7 +16,7 @@ docker compose up -d --wait
 docker compose exec -T api python -m dialler.demo
 ```
 
-The demo uses a simulated clock so it works at any hour. Watch what happens when 20 workers compete for the last prepaid minute. **Only one call starts.**
+The demo works at any hour. It runs two races with 20 workers. With one minute left, **one call starts**. With 20 minutes and a two-call limit, **two calls start**. Use synthetic phone numbers only.
 
 To try the API, open [Swagger UI](http://localhost:3000/docs), create a workspace, upload [leads.csv](examples/leads.csv) and start the campaign. Give each POST a new `Idempotency-Key`. Reuse it with the same input to retry safely.
 
