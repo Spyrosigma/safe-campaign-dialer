@@ -56,3 +56,7 @@ CREATE TABLE IF NOT EXISTS requests (
     response jsonb NOT NULL,
     PRIMARY KEY (scope, key)
 );
+
+-- Existing campaigns keep their IDs. Older uploads have no name or upload date.
+ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS name text;
+ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS created_at timestamptz;

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dialtone · Campaign overview</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#overview"><img src="/assets/mark.svg" alt="">Dialtone</a>
+      <nav aria-label="Main">
+        <a href="#overview"><svg class="ico"><use href="/assets/icons.svg#LayoutDashboard"/></svg>Overview</a>
+        <a href="#campaigns"><svg class="ico"><use href="/assets/icons.svg#Megaphone"/></svg>Campaigns</a>
+        <a href="#blocked"><svg class="ico"><use href="/assets/icons.svg#PhoneOff"/></svg>Do not call</a>
+      </nav>
+      <div class="account">
+        <span class="sim"><span></span>Simulation</span>
+        <button class="switch plain" data-action="switch" aria-label="Switch workspace" aria-haspopup="dialog"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="warning" role="alert" hidden></div>
+    <div id="page"><p class="empty">Connecting to the workspace…</p></div>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

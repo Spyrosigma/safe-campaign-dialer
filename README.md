@@ -18,7 +18,9 @@ docker compose exec -T api python -m dialler.demo
 
 The demo works at any hour. It runs two races with 20 workers. With one minute left, **one call starts**. With 20 minutes and a two-call limit, **two calls start**. Use synthetic phone numbers only.
 
-To try the API, open [Swagger UI](http://localhost:3000/docs), create a workspace, upload [leads.csv](examples/leads.csv) and start the campaign. Give each POST a new `Idempotency-Key`. Reuse it with the same input to retry safely.
+Open the [dashboard](http://localhost:3000) to start with zero minutes and two call slots. Choose **Run demo** for an isolated 20-worker race, or **New campaign** to upload [leads.csv](examples/leads.csv) and start a campaign. Use **Add minutes** to fund the workspace. You can also select **Use sample CSV** in the upload form.
+
+[API docs](http://localhost:3000/docs) are also available. Each POST needs a new `Idempotency-Key`. Reuse it with the same input to retry safely.
 
 ## How it works
 

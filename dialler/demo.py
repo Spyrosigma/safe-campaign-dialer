@@ -1,13 +1,12 @@
 """Repeatable, isolated walkthrough. Run with python -m dialler.demo."""
 
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from threading import Barrier
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
 from .api import create_app
+from .simulation import compete
 from .worker import IST, admit_one, tick
 
 
@@ -33,19 +32,6 @@ def campaign(client, wid, csv):
     replay = post(client, path + "/start", key)
     assert first == replay
     return path
-
-
-def compete(pool, count, operation):
-    """Every competitor holds its own connection before the barrier opens."""
-    barrier = Barrier(count, timeout=20)
-
-    def contender(_):
-        with pool.connection() as conn:
-            barrier.wait()
-            return operation(conn)
-
-    with ThreadPoolExecutor(max_workers=count) as executor:
-        return list(executor.map(contender, range(count)))
 
 
 def show(client, path, label):

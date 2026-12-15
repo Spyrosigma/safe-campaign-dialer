@@ -1,14 +1,21 @@
 import hashlib
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, FastAPI, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, FastAPI, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
+from .dashboard import overview
 from .db import balance, database, lock_workspace
 from .imports import MAX_BYTES, normalize, parse_csv
+from .simulation import add_sample_history, run_race
+
+WEB = Path(__file__).with_name("web")
 
 Key = Annotated[str, Header(alias="Idempotency-Key", pattern=r"^[!-~]{1,128}$")]
 ROOT = "/workspaces/{workspace_id}"
@@ -71,6 +78,40 @@ def health(request: Request):
     return {"status": "ok"}
 
 
+@router.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(WEB / "index.html")
+
+
+@router.get(ROOT)
+def workspace_overview(request: Request, workspace_id: UUID):
+    with request.app.state.pool.connection() as conn:
+        return overview(conn, workspace_id)
+
+
+@router.post("/demo/workspace", status_code=201)
+def demo_workspace(request: Request, key: Key):
+    def create(conn):
+        row = conn.execute(
+            "INSERT INTO workspaces(cap,purchased) VALUES (5,3000) RETURNING id"
+        ).fetchone()
+        add_sample_history(conn, row["id"])
+        return {"workspace_id": str(row["id"])}
+
+    return once(request, "demo-workspace", key, b"", create)
+
+
+@router.post("/demo/race")
+def demo_race(request: Request, body: Workspace, key: Key):
+    def simulate(conn):
+        # Only one 20-connection demonstration may run at a time.
+        if not conn.execute("SELECT pg_try_advisory_xact_lock(840032) AS ok").fetchone()["ok"]:
+            raise HTTPException(409, "Another demo is running. Try again shortly.")
+        return run_race(body.minutes, body.cap)
+
+    return once(request, "demo-race", key, body.model_dump_json().encode(), simulate)
+
+
 @router.post("/workspaces", status_code=201)
 def create_workspace(request: Request, body: Workspace, key: Key):
     def create(conn):
@@ -112,7 +153,8 @@ def block_phone(request: Request, workspace_id: UUID, body: Block):
 
 
 @router.post(ROOT + "/campaigns", status_code=201)
-def upload_csv(request: Request, workspace_id: UUID, file: UploadFile, key: Key):
+def upload_csv(request: Request, workspace_id: UUID, file: UploadFile, key: Key,
+               name: str = Form("", max_length=80)):
     """Upload a UTF-8 CSV with phone and optional outcomes columns."""
     data = file.file.read(MAX_BYTES + 1)
     leads, duplicates = parse_csv(data)
@@ -123,8 +165,8 @@ def upload_csv(request: Request, workspace_id: UUID, file: UploadFile, key: Key)
         ).fetchone():
             raise HTTPException(404, "Workspace not found")
         campaign = conn.execute(
-            "INSERT INTO campaigns(workspace_id) VALUES (%s) RETURNING id",
-            (workspace_id,),
+            "INSERT INTO campaigns(workspace_id,name,created_at) VALUES (%s,%s,now()) RETURNING id",
+            (workspace_id, name.strip() or None),
         ).fetchone()["id"]
         with conn.cursor().copy(
             "COPY leads(campaign_id,phone,script) FROM STDIN"
@@ -137,7 +179,9 @@ def upload_csv(request: Request, workspace_id: UUID, file: UploadFile, key: Key)
             "duplicates": duplicates,
         }
 
-    return once(request, f"{workspace_id}:upload", key, data, upload)
+    # Keep fingerprints compatible with existing uploads that had no name.
+    payload = b"\xff" + name.encode() + b"\0" + data if name else data
+    return once(request, f"{workspace_id}:upload", key, payload, upload)
 
 
 @router.post(CAMPAIGN + "/start")
@@ -219,6 +263,7 @@ def create_app(*, isolated=False):
         description="Local simulation only. Supply a unique Idempotency-Key for every new POST.",
     )
     app.include_router(router)
+    app.mount("/assets", StaticFiles(directory=WEB), name="assets")
     return app
 
 
